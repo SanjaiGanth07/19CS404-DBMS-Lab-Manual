@@ -76,66 +76,31 @@ END;
 - Use a simple cursor to fetch and display employee names and designations.
 - Implement exception handling to catch the relevant exceptions and display appropriate messages.
 
-### Program :
+#### Program:
 ```
-CREATE TABLE employee (
-    emp_id NUMBER PRIMARY KEY,
-    emp_name VARCHAR2(50),
-    designation VARCHAR2(50)
-);
-
-INSERT INTO employee VALUES (1, 'Ravi', 'Manager');
-INSERT INTO employee VALUES (2, 'Priya', 'Developer');
-INSERT INTO employee VALUES (3, 'Arun', 'Tester');
-
-COMMIT;
-
 DECLARE
-    CURSOR emp_cursor IS
-        SELECT emp_name, designation
-        FROM employee;
-
-    v_name employee.emp_name%TYPE;
-    v_designation employee.designation%TYPE;
-
+   CURSOR emp_cur IS
+      SELECT emp_name, designation FROM employees;
+   v_name employees.emp_name%TYPE;
+   v_desg employees.designation%TYPE;
 BEGIN
-    OPEN emp_cursor;
-
-    LOOP
-        FETCH emp_cursor INTO v_name, v_designation;
-
-        EXIT WHEN emp_cursor%NOTFOUND;
-
-        DBMS_OUTPUT.PUT_LINE(
-            'Employee Name: ' || v_name ||
-            ' | Designation: ' || v_designation
-        );
-    END LOOP;
-
-    IF emp_cursor%ROWCOUNT = 0 THEN
-        RAISE NO_DATA_FOUND;
-    END IF;
-
-    CLOSE emp_cursor;
-
+   OPEN emp_cur;
+   LOOP
+      FETCH emp_cur INTO v_name, v_desg;
+      EXIT WHEN emp_cur%NOTFOUND;
+      DBMS_OUTPUT.PUT_LINE('Name: ' || v_name || ', Designation: ' || v_desg);
+   END LOOP;
+   CLOSE emp_cur;
 EXCEPTION
-    WHEN NO_DATA_FOUND THEN
-        DBMS_OUTPUT.PUT_LINE('Error: No employee records found.');
-
-    WHEN OTHERS THEN
-        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
-
-        IF emp_cursor%ISOPEN THEN
-            CLOSE emp_cursor;
-        END IF;
+   WHEN OTHERS THEN
+      DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
 END;
-
 ```
 
 **Output:**  
 The program should display the employee details or an error message.
 
-<img width="610" height="277" alt="image" src="https://github.com/user-attachments/assets/9b444cb9-0157-47be-9529-75b3022104df" />
+![image](https://github.com/user-attachments/assets/420e25ee-9a22-4def-945e-0494dee9aed2)
 
 
 ---
@@ -154,66 +119,34 @@ The program should display the employee details or an error message.
 - Use a parameterized cursor to accept a salary range as input and fetch employees within that range.
 - Implement exception handling to catch and display relevant error messages.
 
-### Program :
-
+#### Program:
 ```
-ALTER TABLE employee ADD salary NUMBER(10,2);
-UPDATE employee SET salary = 50000 WHERE emp_id = 1;
-UPDATE employee SET salary = 30000 WHERE emp_id = 2;
-UPDATE employee SET salary = 25000 WHERE emp_id = 3;
-
-COMMIT;
 DECLARE
-    CURSOR emp_cursor(min_sal NUMBER, max_sal NUMBER) IS
-        SELECT emp_id, emp_name, designation, salary
-        FROM employee
-        WHERE salary BETWEEN min_sal AND max_sal;
-
-    v_id employee.emp_id%TYPE;
-    v_name employee.emp_name%TYPE;
-    v_designation employee.designation%TYPE;
-    v_salary employee.salary%TYPE;
-
+   CURSOR sal_cursor(min_sal NUMBER, max_sal NUMBER) IS
+      SELECT emp_name, salary FROM employees WHERE salary BETWEEN min_sal AND max_sal;
+   v_name employees.emp_name%TYPE;
+   v_salary employees.salary%TYPE;
+   found BOOLEAN := FALSE;
 BEGIN
-    OPEN emp_cursor(25000, 40000);
-
-    LOOP
-        FETCH emp_cursor INTO v_id, v_name, v_designation, v_salary;
-
-        EXIT WHEN emp_cursor%NOTFOUND;
-
-        DBMS_OUTPUT.PUT_LINE(
-            'ID: ' || v_id ||
-            ', Name: ' || v_name ||
-            ', Designation: ' || v_designation ||
-            ', Salary: ' || v_salary
-        );
-    END LOOP;
-
-    IF emp_cursor%ROWCOUNT = 0 THEN
-        RAISE NO_DATA_FOUND;
-    END IF;
-
-    CLOSE emp_cursor;
-
+   FOR rec IN sal_cursor(45000, 70000) LOOP
+      DBMS_OUTPUT.PUT_LINE('Name: ' || rec.emp_name || ', Salary: ' || rec.salary);
+      found := TRUE;
+   END LOOP;
+   IF NOT found THEN
+      RAISE NO_DATA_FOUND;
+   END IF;
 EXCEPTION
-    WHEN NO_DATA_FOUND THEN
-        DBMS_OUTPUT.PUT_LINE('Error: No employees found in the given salary range.');
-
-    WHEN OTHERS THEN
-        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
-
-        IF emp_cursor%ISOPEN THEN
-            CLOSE emp_cursor;
-        END IF;
+   WHEN NO_DATA_FOUND THEN
+      DBMS_OUTPUT.PUT_LINE('No employees in the given salary range.');
+   WHEN OTHERS THEN
+      DBMS_OUTPUT.PUT_LINE('Unexpected error: ' || SQLERRM);
 END;
-
 ```
 
 **Output:**  
 The program should display the employee details within the specified salary range or an error message if no data is found.
 
-<img width="537" height="250" alt="image" src="https://github.com/user-attachments/assets/6d9f1cc0-290a-4cab-baf3-2c42d5c201aa" />
+![image](https://github.com/user-attachments/assets/61f49c12-dcc3-4712-a366-e917595623f0)
 
 
 ---
@@ -232,53 +165,31 @@ The program should display the employee details within the specified salary rang
 - Use a cursor FOR loop to fetch and display employee names along with their department numbers.
 - Implement exception handling to catch the relevant exceptions.
 
-### Program :
-
+#### Program:
 ```
-ALTER TABLE employee ADD dept_no NUMBER;
-UPDATE employee SET dept_no = 10 WHERE emp_id = 1;
-UPDATE employee SET dept_no = 20 WHERE emp_id = 2;
-UPDATE employee SET dept_no = 30 WHERE emp_id = 3;
-
-COMMIT;
 DECLARE
-    CURSOR emp_cursor IS
-        SELECT emp_name, dept_no
-        FROM employee;
-
-    v_count NUMBER := 0;
-
+   found BOOLEAN := FALSE;
 BEGIN
-    FOR emp IN emp_cursor LOOP
-
-        v_count := v_count + 1;
-
-        DBMS_OUTPUT.PUT_LINE(
-            'Employee Name: ' || emp.emp_name ||
-            ', Department Number: ' || emp.dept_no
-        );
-
-    END LOOP;
-
-    IF v_count = 0 THEN
-        RAISE NO_DATA_FOUND;
-    END IF;
-
+   FOR emp_rec IN (SELECT emp_name, dept_no FROM employees) LOOP
+      DBMS_OUTPUT.PUT_LINE('Name: ' || emp_rec.emp_name || ', Dept No: ' || emp_rec.dept_no);
+      found := TRUE;
+   END LOOP;
+   IF NOT found THEN
+      RAISE NO_DATA_FOUND;
+   END IF;
 EXCEPTION
-    WHEN NO_DATA_FOUND THEN
-        DBMS_OUTPUT.PUT_LINE('Error: No employees found in the database.');
-
-    WHEN OTHERS THEN
-        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
-
+   WHEN NO_DATA_FOUND THEN
+      DBMS_OUTPUT.PUT_LINE('No employees found.');
+   WHEN OTHERS THEN
+      DBMS_OUTPUT.PUT_LINE('Unexpected error: ' || SQLERRM);
 END;
-
 ```
 
 **Output:**  
 The program should display employee names with their department numbers or the appropriate error message if no data is found.
 
-<img width="492" height="237" alt="image" src="https://github.com/user-attachments/assets/a2bb9be6-6367-443f-83a2-b3b62b4f3f4e" />
+![image](https://github.com/user-attachments/assets/a208f8c1-0913-482c-a283-b586626e5140)
+
 
 ---
 
@@ -296,61 +207,38 @@ The program should display employee names with their department numbers or the a
 - Declare a cursor using `%ROWTYPE` to fetch complete rows from the `employees` table.
 - Implement exception handling to catch the relevant exceptions and display appropriate messages.
 
-### Program :
+#### Program:
 ```
 DECLARE
-    CURSOR emp_cursor IS
-        SELECT * FROM employee;
-
-    emp_record employee%ROWTYPE;
-    v_count NUMBER := 0;
-
+   CURSOR emp_cur IS SELECT * FROM employees;
+   emp_rec employees%ROWTYPE;
+   found BOOLEAN := FALSE;
 BEGIN
-    OPEN emp_cursor;
-
-    LOOP
-        FETCH emp_cursor INTO emp_record;
-
-        EXIT WHEN emp_cursor%NOTFOUND;
-
-        v_count := v_count + 1;
-
-        DBMS_OUTPUT.PUT_LINE('Employee ID: ' || emp_record.emp_id);
-        DBMS_OUTPUT.PUT_LINE('Employee Name: ' || emp_record.emp_name);
-        DBMS_OUTPUT.PUT_LINE('Designation: ' || emp_record.designation);
-        DBMS_OUTPUT.PUT_LINE('Salary: ' || emp_record.salary);
-        DBMS_OUTPUT.PUT_LINE('------------------------');
-
-    END LOOP;
-
-    IF v_count = 0 THEN
-        RAISE NO_DATA_FOUND;
-    END IF;
-
-    CLOSE emp_cursor;
-
+   OPEN emp_cur;
+   LOOP
+      FETCH emp_cur INTO emp_rec;
+      EXIT WHEN emp_cur%NOTFOUND;
+      DBMS_OUTPUT.PUT_LINE('ID: ' || emp_rec.emp_id || ', Name: ' || emp_rec.emp_name ||
+                           ', Designation: ' || emp_rec.designation || ', Salary: ' || emp_rec.salary);
+      found := TRUE;
+   END LOOP;
+   CLOSE emp_cur;
+   IF NOT found THEN
+      RAISE NO_DATA_FOUND;
+   END IF;
 EXCEPTION
-    WHEN NO_DATA_FOUND THEN
-        DBMS_OUTPUT.PUT_LINE('Error: No employees found in the database.');
-
-        IF emp_cursor%ISOPEN THEN
-            CLOSE emp_cursor;
-        END IF;
-
-    WHEN OTHERS THEN
-        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
-
-        IF emp_cursor%ISOPEN THEN
-            CLOSE emp_cursor;
-        END IF;
+   WHEN NO_DATA_FOUND THEN
+      DBMS_OUTPUT.PUT_LINE('No employee data found.');
+   WHEN OTHERS THEN
+      DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
 END;
-
 ```
 
 **Output:**  
 The program should display employee records or the appropriate error message if no data is found.
 
-<img width="487" height="467" alt="image" src="https://github.com/user-attachments/assets/2dad513a-f638-4b3a-9501-8b5287f21d3c" />
+![image](https://github.com/user-attachments/assets/65664ead-e13d-4ad4-a9df-4e2bae9c8012)
+
 
 ---
 
@@ -368,58 +256,37 @@ The program should display employee records or the appropriate error message if 
 - Use a cursor with the `FOR UPDATE` clause to lock the rows of employees in a specific department and update their salary.
 - Implement exception handling to handle `NO_DATA_FOUND` or other errors that may occur.
 
-### Program :
-
+#### Program:
 ```
 DECLARE
-    CURSOR emp_cursor IS
-        SELECT emp_id, emp_name, salary
-        FROM employee
-        WHERE dept_no = 10
-        FOR UPDATE OF salary;
-
-    v_count NUMBER := 0;
-
+   CURSOR emp_cur IS
+      SELECT emp_id, salary FROM employees WHERE dept_no = 10 FOR UPDATE;
+   v_found BOOLEAN := FALSE;
 BEGIN
-    FOR emp IN emp_cursor LOOP
-
-        UPDATE employee
-        SET salary = salary + 5000
-        WHERE CURRENT OF emp_cursor;
-
-        v_count := v_count + 1;
-
-    END LOOP;
-
-    IF v_count = 0 THEN
-        RAISE NO_DATA_FOUND;
-    END IF;
-
-    DBMS_OUTPUT.PUT_LINE(
-        'Salary updated successfully for ' || v_count || ' employees.'
-    );
-
-    COMMIT;
-
+   FOR emp_rec IN emp_cur LOOP
+      UPDATE employees SET salary = emp_rec.salary + 1000 WHERE emp_id = emp_rec.emp_id;
+      DBMS_OUTPUT.PUT_LINE('Updated salary for emp_id: ' || emp_rec.emp_id);
+      v_found := TRUE;
+   END LOOP;
+   IF NOT v_found THEN
+      RAISE NO_DATA_FOUND;
+   END IF;
+   COMMIT;
 EXCEPTION
-    WHEN NO_DATA_FOUND THEN
-        DBMS_OUTPUT.PUT_LINE(
-            'Error: No employees found in the specified department.'
-        );
-        ROLLBACK;
-
-    WHEN OTHERS THEN
-        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
-        ROLLBACK;
+   WHEN NO_DATA_FOUND THEN
+      DBMS_OUTPUT.PUT_LINE('No employees found in department 10.');
+   WHEN OTHERS THEN
+      DBMS_OUTPUT.PUT_LINE('Error during update: ' || SQLERRM);
 END;
 ```
+
 **Output:**  
 The program should update employee salaries and display a message, or it should display an error message if no data is found.
 
-<img width="497" height="222" alt="image" src="https://github.com/user-attachments/assets/d0c4a863-de25-4649-8fc3-b68ae1235fd6" />
+![image](https://github.com/user-attachments/assets/a3e41b43-317a-4ff1-ae8b-85f80a7ff8ad)
+
 
 ---
 
 ## RESULT
 Thus, the program successfully executed and displayed employee details using a cursor. 
-
